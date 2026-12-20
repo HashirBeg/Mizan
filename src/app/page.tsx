@@ -51,6 +51,7 @@ const DockDemo: React.FC = () => {
 
   return (
     <div
+      className="relative"
       style={{
         height: '100vh',
         width: '100vw',
@@ -62,6 +63,18 @@ const DockDemo: React.FC = () => {
         backgroundPosition: 'center',
       }}
     >
+      {/* Brand title — fades in once on initial page load */}
+      <header className="mizan-title pointer-events-none absolute left-5 top-3 z-20 flex select-none items-center gap-2.5 sm:left-9 sm:top-4 sm:gap-3">
+        <span
+          aria-hidden
+          className="block aspect-[594/921] h-10 bg-contain bg-center bg-no-repeat drop-shadow-[0_2px_6px_rgba(0,0,0,0.45)] sm:h-12"
+          style={{ backgroundImage: 'url("/mizan-icon.svg")' }}
+        />
+        <h1 className="font-cormorant text-4xl font-bold tracking-wide text-white/95 drop-shadow-[0_2px_10px_rgba(0,0,0,0.5)] sm:text-5xl">
+          Mizan
+        </h1>
+      </header>
+
       {/* Active section */}
       <main className="flex min-h-0 flex-1 overflow-y-auto px-6 pb-10 pt-16">
         <div

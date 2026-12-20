@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import PanelCorners from '@/components/ui/panel-corners';
 
 interface GlassPanelProps {
   children?: React.ReactNode;
@@ -13,7 +14,7 @@ const GlassPanel: React.FC<GlassPanelProps> = ({ children, className = '', ariaL
     <div
       role={ariaLabel ? 'region' : undefined}
       aria-label={ariaLabel}
-      className={`backdrop-blur-md ${className}`}
+      className={`relative overflow-hidden backdrop-blur-md ${className}`}
       style={{
         background: 'rgba(45, 45, 45, 0.75)',
         borderRadius: '20px',
@@ -26,7 +27,8 @@ const GlassPanel: React.FC<GlassPanelProps> = ({ children, className = '', ariaL
         `,
       }}
     >
-      {children}
+      <PanelCorners />
+      <div className="relative z-10">{children}</div>
     </div>
   );
 };

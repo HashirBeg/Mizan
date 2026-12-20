@@ -10,6 +10,7 @@
   --font-sans: var(--font-sans);
   --font-mono: var(--font-geist-mono);
   --font-condensed: var(--font-barlow-condensed);
+  --font-cormorant: var(--font-cormorant-garamond);
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -116,6 +117,56 @@
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
+}
+
+@keyframes info-corner-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.info-corner {
+  animation: info-corner-fade-in 1400ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.info-corner-top {
+  animation-delay: 120ms;
+}
+
+.info-corner-bottom {
+  animation-delay: 320ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .info-corner {
+    animation: none;
+  }
+}
+
+@keyframes mizan-title-in {
+  from {
+    opacity: 0;
+    transform: translateX(-48px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.mizan-title {
+  animation: mizan-title-in 1100ms cubic-bezier(0.22, 1, 0.36, 1) 150ms both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mizan-title {
+    animation: none;
+  }
 }
 
 @layer base {
