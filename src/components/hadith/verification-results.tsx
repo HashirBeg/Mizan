@@ -3,6 +3,7 @@
 import React from 'react';
 import type {
   GradeReport,
+  ProviderStatusInfo,
   ReconciledNarration,
   ReconciledSource,
   RelatedNarration,
@@ -24,6 +25,38 @@ function formatPercent(value: number | null | undefined): string {
   if (typeof value !== 'number' || !Number.isFinite(value)) return '—';
   const clamped = Math.max(0, Math.min(1, value));
   return `${Math.round(clamped * 100)}%`;
+}
+
+function formatLatency(ms: number | undefined): string | null {
+  if (typeof ms !== 'number' || !Number.isFinite(ms)) return null;
+  if (ms < 1000) return `${Math.round(ms)} ms`;
+  return `${(ms / 1000).toFixed(1)} s`;
+}
+
+function providerStatusStyles(provider: ProviderStatusInfo): {
+  dot: string;
+  text: string;
+  chip: string;
+} {
+  if (provider.status === 'success') {
+    return {
+      dot: 'bg-[#c9a86a]',
+      text: 'text-[#ecd7ad]',
+      chip: 'border-[#c9a86a]/35 bg-[#c9a86a]/12 text-[#f0dfbd]',
+    };
+  }
+  if (provider.status === 'no_results') {
+    return {
+      dot: 'bg-white/40',
+      text: 'text-white/70',
+      chip: 'border-white/15 bg-white/[0.04] text-white/65',
+    };
+  }
+  return {
+    dot: 'bg-[#b56f5c]',
+    text: 'text-[#e3b4a6]',
+    chip: 'border-[#b56f5c]/35 bg-[#b56f5c]/12 text-[#ecc4b8]',
+  };
 }
 
 function overallBadgeStyles(match: VerifyResponse['summary']['overallMatch']): string {
@@ -432,11 +465,104 @@ const NarrationCard: React.FC<{ narration: ReconciledNarration; index: number }>
   );
 };
 
-const VerificationResults: React.FC<VerificationResultsProps> = ({ response, onReset }) => {
-  const { summary, query, narrations } = response;
-  const visibleNotes = response.notes.filter(
-    (note) => !note.startsWith('Partial verification: some providers were unavailable'),
+const ProviderCard: React.FC<{ provider: ProviderStatusInfo }> = ({ provider }) => {
+  const styles = providerStatusStyles(provider);
+  const latency = formatLatency(provider.latencyMs);
+  return (
+    <div className="rounded-xl border border-white/10 bg-white/[0.025] p-3">
+      <div className="flex items-center justify-between gap-2">
+        <span className="font-condensed text-sm font-semibold uppercase tracking-[0.12em] text-[#f0e3ca]">
+          {PROVIDER_NAMES[provider.provider] || provider.label}
+        </span>
+        <span
+          className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 font-condensed text-[10px] font-semibold uppercase tracking-[0.12em] ${styles.chip}`}
+        >
+          <span className={`size-1.5 rounded-full ${styles.dot}`} aria-hidden />
+          {provider.statusLabel}
+        </span>
+      </div>
+      <p className="mt-2 font-sans text-[11px] leading-relaxed text-white/55">{provider.message}</p>
+      <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 font-sans text-[10px] text-white/35">
+        <span>{provider.resultCount} matched</span>
+        {provider.rawResultCount > 0 ? <span>· {provider.rawResultCount} raw</span> : null}
+        {latency ? <span>· {latency}</span> : null}
+        {!provider.configured ? <span>· awaiting configuration</span> : null}
+      </div>
+      <details className="group mt-2.5">
+        <summary className="flex cursor-pointer list-none items-center gap-1.5 font-condensed text-[10px] font-semibold uppercase tracking-[0.16em] text-[#c9a86a]/80 [&::-webkit-details-marker]:hidden">
+          <span className="text-white/35 transition-transform group-open:rotate-90">▸</span>
+          Provider details
+        </summary>
+        <div className="mt-2 space-y-2 border-t border-white/8 pt-2">
+          {provider.results.length > 0 ? (
+            <ul className="space-y-1.5">
+              {provider.results.map((result, index) => (
+                <li
+                  key={`${result.providerRecordId}-${index}`}
+                  className="rounded-lg border border-white/8 bg-black/15 px-2.5 py-2 font-sans text-[11px] text-white/55"
+                >
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="font-medium text-white/80">{result.reference || 'Reference not provided'}</span>
+                    <span className="rounded-full border border-white/10 px-1.5 py-0.5 font-condensed text-[9px] uppercase tracking-[0.1em] text-white/45">
+                      {kindLabel(result.matchKind)}
+                    </span>
+                  </div>
+                  <div className="mt-1 flex flex-wrap gap-x-2 gap-y-0.5 text-[10px] text-white/40">
+                    <span>{result.matchLabel}</span>
+                    <span>· text {formatPercent(result.textSimilarity)}</span>
+                    {result.providerScore != null ? (
+                      <span>· provider score {formatPercent(result.providerScore)}</span>
+                    ) : null}
+                    <span>· id {result.providerRecordId}</span>
+                  </div>
+                  {result.gradeSummary ? (
+                    <p className="mt-1 text-[10px] text-white/45">Grades: {result.gradeSummary}</p>
+                  ) : null}
+                  {result.attribution.length > 0 ? (
+                    <p className="mt-1 text-[10px] text-white/35">{result.attribution.join(' · ')}</p>
+                  ) : null}
+                  {result.url ? (
+                    <a
+                      href={result.url}
+                      target="_blank"
+                      rel="noreferrer noopener"
+                      className="mt-1 inline-flex text-[10px] text-[#d9bd8a] underline decoration-[#d9bd8a]/30 underline-offset-2 hover:text-[#f0dfbd]"
+                    >
+                      Open record ↗
+                    </a>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {provider.notes.length > 0 ? (
+            <ul className="space-y-1 font-sans text-[10px] leading-relaxed text-white/40">
+              {provider.notes.map((note, index) => (
+                <li key={`${note}-${index}`}>• {note}</li>
+              ))}
+            </ul>
+          ) : null}
+          {provider.attribution.length > 0 ? (
+            <p className="font-sans text-[10px] leading-relaxed text-white/35">
+              {provider.attribution.join(' · ')}
+            </p>
+          ) : null}
+          <a
+            href={provider.docsUrl}
+            target="_blank"
+            rel="noreferrer noopener"
+            className="inline-flex font-sans text-[10px] text-[#d9bd8a]/80 underline decoration-[#d9bd8a]/25 underline-offset-2 hover:text-[#f0dfbd]"
+          >
+            Provider documentation ↗
+          </a>
+        </div>
+      </details>
+    </div>
   );
+};
+
+const VerificationResults: React.FC<VerificationResultsProps> = ({ response, onReset }) => {
+  const { summary, query, providers, narrations } = response;
   const generatedAt = new Date(response.generatedAt);
   const generatedLabel = Number.isNaN(generatedAt.getTime())
     ? null
@@ -506,9 +632,9 @@ const VerificationResults: React.FC<VerificationResultsProps> = ({ response, onR
         </p>
       </section>
 
-      {visibleNotes.length > 0 ? (
+      {response.notes.length > 0 ? (
         <ul className="space-y-1 font-sans text-xs leading-relaxed text-white/50">
-          {visibleNotes.map((note, index) => (
+          {response.notes.map((note, index) => (
             <li key={`${note}-${index}`} className="flex gap-2">
               <span className="text-[#c9a86a]/70" aria-hidden>
                 ◆
@@ -518,6 +644,15 @@ const VerificationResults: React.FC<VerificationResultsProps> = ({ response, onR
           ))}
         </ul>
       ) : null}
+
+      <section>
+        <SectionHeading hint="Independent provider status">Provider results</SectionHeading>
+        <div className="grid gap-2.5 md:grid-cols-3">
+          {providers.map((provider) => (
+            <ProviderCard key={provider.provider} provider={provider} />
+          ))}
+        </div>
+      </section>
 
       {narrations.length > 0 ? (
         <section>

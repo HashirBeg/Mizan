@@ -442,6 +442,11 @@ export async function POST(request: Request): Promise<Response> {
     }
 
     const notes: string[] = [];
+    if (availability === 'partial') {
+      notes.push(
+        'Partial verification: some providers were unavailable, so results reflect only the providers that responded.',
+      );
+    }
     if (availability === 'none') {
       notes.push('No provider was reachable or configured for this verification request.');
     }
