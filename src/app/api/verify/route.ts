@@ -12,18 +12,15 @@ import {
 import { evaluateRecordMatch } from '@/lib/hadith/match-narrations';
 import { PROVIDER_LABELS, reconcileResults } from '@/lib/hadith/reconcile-results';
 import {
-  enrichHadithubByReferences,
-  searchHadithub,
-} from '@/lib/hadith/providers/hadithub';
+  finalizePendingKafela,
+  lookupKafelaByRefs,
+  searchKafela,
+} from '@/lib/hadith/providers/kafela';
+import { enrichFawazByReferences, searchFawaz } from '@/lib/hadith/providers/fawaz';
 import {
-  enrichMadeenanByReferences,
-  searchMadeenan,
-} from '@/lib/hadith/providers/madeenan';
-import {
-  finalizePendingSunnah,
-  lookupSunnahByRefs,
-  searchSunnahStage1,
-} from '@/lib/hadith/providers/sunnah';
+  enrichUmmahapiByReferences,
+  searchUmmahapi,
+} from '@/lib/hadith/providers/ummahapi';
 import { describeProviderError } from '@/lib/hadith/providers/http';
 import type {
   NarrationRecord,
@@ -46,15 +43,15 @@ const DISCLAIMER =
   'Mizan presents source references and reported scholarly gradings. It does not independently issue religious rulings or guarantee authenticity.';
 
 const DEFAULT_DOCS: Record<ProviderId, string> = {
-  hadithub: 'https://hadithub.com/developers',
-  sunnah: 'https://sunnah.com/developers',
-  madeenan: 'https://madeenan.com/hadith-api',
+  kafela: 'https://api.kafela.net/docs',
+  fawaz: 'https://github.com/fawazahmed0/hadith-api',
+  ummahapi: 'https://ummahapi.com/api/docs',
 };
 
 const DEFAULT_ATTRIBUTION: Record<ProviderId, string[]> = {
-  hadithub: ['HaditHub API (aggregates licensed source attributions shown per record)'],
-  sunnah: ['Sunnah.com API'],
-  madeenan: ['Madeenan Hadith API'],
+  kafela: ['Kafela API (api.kafela.net)'],
+  fawaz: ['Fawaz Ahmed Hadith API (fawazahmed0/hadith-api via jsDelivr)'],
+  ummahapi: ['UmmahAPI (ummahapi.com)'],
 };
 
 function failedOutcome(provider: ProviderId, error: unknown): ProviderOutcome {
@@ -64,8 +61,7 @@ function failedOutcome(provider: ProviderId, error: unknown): ProviderOutcome {
     label: PROVIDER_LABELS[provider],
     status: described.status,
     message: described.message,
-    configured:
-      provider === 'sunnah' ? Boolean(process.env.SUNNAH_API_KEY?.trim()) : true,
+    configured: true,
     docsUrl: DEFAULT_DOCS[provider],
     records: [],
     rawResultCount: 0,
@@ -146,16 +142,10 @@ function buildProviderStatusInfo(
     message = outcome.message;
   } else if (matchedNarrationCount > 0) {
     status = 'success';
-    if (outcome.provider === 'sunnah') {
-      message = `Matched ${matchedNarrationCount} narration(s) via collection/number reference lookup.`;
-    } else {
-      message = `Matched ${matchedNarrationCount} narration(s) from ${rawCount} raw result(s).`;
-    }
+    message = `Matched ${matchedNarrationCount} narration(s) from ${rawCount} raw result(s).`;
   } else {
     status = 'no_results';
-    if (outcome.provider === 'sunnah') {
-      message = outcome.message;
-    } else if (rawCount > 0) {
+    if (rawCount > 0) {
       message = `Returned ${rawCount} raw result(s), but none met the exact/near-exact text-match threshold.`;
     } else {
       message = outcome.message || 'No results returned.';
@@ -249,11 +239,11 @@ export async function POST(request: Request): Promise<Response> {
 
   try {
     // Stage 1: submit the query to all three providers concurrently.
-    const providerOrder: ProviderId[] = ['hadithub', 'sunnah', 'madeenan'];
+    const providerOrder: ProviderId[] = ['kafela', 'fawaz', 'ummahapi'];
     const settled = await Promise.allSettled([
-      searchHadithub(input),
-      searchSunnahStage1(input),
-      searchMadeenan(input),
+      searchKafela(input),
+      searchFawaz(input),
+      searchUmmahapi(input),
     ]);
     const outcomes: ProviderOutcome[] = settled.map((result, index) => {
       const provider = providerOrder[index];
@@ -267,9 +257,9 @@ export async function POST(request: Request): Promise<Response> {
       ? canonicalRefKey(explicitReference.collectionKey, explicitReference.hadithNumber)
       : null;
     const existingByProvider: Record<ProviderId, Set<string>> = {
-      hadithub: new Set(),
-      sunnah: new Set(),
-      madeenan: new Set(),
+      kafela: new Set(),
+      fawaz: new Set(),
+      ummahapi: new Set(),
     };
     const candidateRefs: Array<{
       key: string;
@@ -315,7 +305,6 @@ export async function POST(request: Request): Promise<Response> {
     const lookupRefs = Array.from(lookupMap.values());
 
     // Stage 2: independent, concurrent reference cross-checks.
-    const sunnahIndex = outcomes.findIndex((outcome) => outcome.provider === 'sunnah');
     const enrichmentTasks: Array<
       Promise<
         | { provider: ProviderId; records: NarrationRecord[]; notes: string[] }
@@ -325,37 +314,68 @@ export async function POST(request: Request): Promise<Response> {
 
     if (lookupRefs.length > 0) {
       for (const outcome of outcomes) {
-        if (outcome.provider === 'hadithub' && (outcome.status === 'success' || outcome.status === 'no_results')) {
+        if (
+          outcome.provider === 'kafela' &&
+          (outcome.pendingReferenceLookup ||
+            outcome.status === 'success' ||
+            outcome.status === 'no_results')
+        ) {
+          if (outcome.pendingReferenceLookup) {
+            enrichmentTasks.push(
+              lookupKafelaByRefs(lookupRefs, 'enrichment').then((referenceOutcome) => ({
+                provider: 'kafela',
+                outcome: referenceOutcome,
+              })),
+            );
+          } else {
+            enrichmentTasks.push(
+              lookupKafelaByRefs(
+                lookupRefs,
+                'enrichment',
+                existingByProvider.kafela,
+              ).then((referenceOutcome) => ({
+                provider: 'kafela',
+                records: referenceOutcome.records,
+                notes: referenceOutcome.notes || [],
+              })),
+            );
+          }
+        }
+        if (
+          outcome.provider === 'fawaz' &&
+          (outcome.status === 'success' || outcome.status === 'no_results')
+        ) {
           enrichmentTasks.push(
-            enrichHadithubByReferences(lookupRefs, existingByProvider.hadithub).then((result) => ({
-              provider: 'hadithub',
+            enrichFawazByReferences(lookupRefs, existingByProvider.fawaz).then((result) => ({
+              provider: 'fawaz',
               records: result.records,
               notes: result.notes,
             })),
           );
         }
-        if (outcome.provider === 'madeenan' && (outcome.status === 'success' || outcome.status === 'no_results')) {
+        if (
+          outcome.provider === 'ummahapi' &&
+          (outcome.status === 'success' || outcome.status === 'no_results')
+        ) {
           enrichmentTasks.push(
-            enrichMadeenanByReferences(lookupRefs, existingByProvider.madeenan).then((result) => ({
-              provider: 'madeenan',
-              records: result.records,
-              notes: result.notes,
-            })),
-          );
-        }
-        if (outcome.provider === 'sunnah' && outcome.pendingReferenceLookup) {
-          enrichmentTasks.push(
-            lookupSunnahByRefs(lookupRefs, 'enrichment').then((referenceOutcome) => ({
-              provider: 'sunnah',
-              outcome: referenceOutcome,
-            })),
+            enrichUmmahapiByReferences(lookupRefs, existingByProvider.ummahapi).then(
+              (result) => ({
+                provider: 'ummahapi',
+                records: result.records,
+                notes: result.notes,
+              }),
+            ),
           );
         }
       }
     }
 
-    if (sunnahIndex >= 0 && outcomes[sunnahIndex].pendingReferenceLookup && lookupRefs.length === 0) {
-      outcomes[sunnahIndex] = finalizePendingSunnah(outcomes[sunnahIndex]);
+    if (lookupRefs.length === 0) {
+      outcomes.forEach((outcome, index) => {
+        if (outcome.provider === 'kafela' && outcome.pendingReferenceLookup) {
+          outcomes[index] = finalizePendingKafela(outcome);
+        }
+      });
     }
 
     if (enrichmentTasks.length > 0) {
@@ -385,19 +405,21 @@ export async function POST(request: Request): Promise<Response> {
           // Enrichment failures must not discard stage-1 results. Note them on
           // all candidate providers that might have been enriching.
           const message = describeProviderError(result.reason, 'Reference lookup').message;
-          for (const index of [0, 1, 2]) {
+          outcomes.forEach((outcome, index) => {
             outcomes[index] = {
-              ...outcomes[index],
-              notes: uniqueStrings([...(outcomes[index].notes || []), message]),
+              ...outcome,
+              notes: uniqueStrings([...(outcome.notes || []), message]),
             };
-          }
+          });
         }
       });
     }
 
-    // Defensive: never leave Sunnah in a pending state.
+    // Defensive: never leave Kafela in a pending state.
     outcomes.forEach((outcome, index) => {
-      if (outcome.pendingReferenceLookup) outcomes[index] = finalizePendingSunnah(outcome);
+      if (outcome.provider === 'kafela' && outcome.pendingReferenceLookup) {
+        outcomes[index] = finalizePendingKafela(outcome);
+      }
     });
 
     const reconciled = reconcileResults(outcomes, input);

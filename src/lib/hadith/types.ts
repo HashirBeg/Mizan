@@ -1,4 +1,4 @@
-export type ProviderId = 'hadithub' | 'sunnah' | 'madeenan';
+export type ProviderId = 'kafela' | 'fawaz' | 'ummahapi';
 
 export type QueryLanguage = 'arabic' | 'english' | 'mixed' | 'unknown';
 

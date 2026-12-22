@@ -141,7 +141,7 @@ const HomeSection: React.FC = () => {
             Sources checked
           </p>
           <p className="mt-0.5 font-sans text-[11px] text-white/45">
-            HaditHub · Sunnah.com · Madeenan
+            Kafela · Fawaz Ahmed · UmmahAPI
           </p>
         </div>
       </div>

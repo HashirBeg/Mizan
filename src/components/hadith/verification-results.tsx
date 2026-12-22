@@ -16,9 +16,9 @@ interface VerificationResultsProps {
 }
 
 const PROVIDER_NAMES: Record<string, string> = {
-  hadithub: 'HaditHub',
-  sunnah: 'Sunnah.com',
-  madeenan: 'Madeenan',
+  kafela: 'Kafela API',
+  fawaz: 'Fawaz Ahmed',
+  ummahapi: 'UmmahAPI',
 };
 
 function formatPercent(value: number | null | undefined): string {

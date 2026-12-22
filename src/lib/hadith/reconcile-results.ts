@@ -28,9 +28,9 @@ import {
 } from './match-narrations';
 
 export const PROVIDER_LABELS: Record<ProviderId, string> = {
-  hadithub: 'HaditHub',
-  sunnah: 'Sunnah.com',
-  madeenan: 'Madeenan',
+  kafela: 'Kafela API',
+  fawaz: 'Fawaz Ahmed Hadith API',
+  ummahapi: 'UmmahAPI',
 };
 
 export interface ReconcileOutput {
@@ -667,9 +667,9 @@ export function reconcileResults(
   });
 
   const providerMatchedCounts: Record<ProviderId, number> = {
-    hadithub: 0,
-    sunnah: 0,
-    madeenan: 0,
+    kafela: 0,
+    fawaz: 0,
+    ummahapi: 0,
   };
   for (const group of groups) {
     const providers = new Set(group.records.map((item) => item.record.provider));

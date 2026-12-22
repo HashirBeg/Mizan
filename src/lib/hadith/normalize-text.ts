@@ -30,6 +30,7 @@ export const COLLECTION_DISPLAY_NAMES: Record<string, string> = {
   bulugh: 'Bulugh al-Maram',
   hisn: 'Hisn al-Muslim',
   forty: 'Forty Hadith',
+  dehlawi: 'Forty Hadith of Shah Waliullah Dehlawi',
 };
 
 const REFERENCE_ALIAS_GROUPS: Array<{ key: string; aliases: string[] }> = [
