@@ -45,9 +45,7 @@ const InfoSection: React.FC = () => {
               A note from the creator
             </p>
             <p className="mt-2.5 font-sans text-base leading-relaxed text-white/65">
-              I&apos;m a Computer Science student with an interest in Islamic history, Hadith
-              literature and the intersection of technology and knowledge. Mizan began as an
-              effort to combine these interests into a practical research tool.
+              Salam, I&apos;m a Computer Science student drawn to the depths of Islamic history, the rich legacy of Hadith literature, and the meeting of technology with knowledge. Mizan was born from a desire to bring these pursuits together, transforming curiosity into a meaningful tool for research, discovery, and the preservation of knowledge.
             </p>
           </section>
 

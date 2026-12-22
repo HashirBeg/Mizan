@@ -70,19 +70,37 @@ const DockDemo: React.FC = () => {
           className="block aspect-[594/921] h-10 bg-contain bg-center bg-no-repeat drop-shadow-[0_2px_6px_rgba(0,0,0,0.45)] sm:h-12"
           style={{ backgroundImage: 'url("/mizan-icon.svg")' }}
         />
-        <h1 className="font-cormorant text-4xl font-bold tracking-wide text-white/95 drop-shadow-[0_2px_10px_rgba(0,0,0,0.5)] sm:text-5xl">
-          Mizan
-        </h1>
+        <div className="flex flex-col">
+          <h1 className="font-cormorant text-4xl font-bold tracking-wide text-white/95 drop-shadow-[0_2px_10px_rgba(0,0,0,0.5)] sm:text-5xl">
+            Mizan
+          </h1>
+          <p className="mt-0.5 font-cormorant text-[12px] italic tracking-[0.12em] text-white drop-shadow-[0_1px_6px_rgba(0,0,0,0.45)] sm:text-[13px]">
+            Hadith Authenticity portal
+          </p>
+        </div>
       </header>
 
       {/* Active section */}
       <main className="flex min-h-0 flex-1 overflow-y-auto px-6 pb-10 pt-16">
+        {/* Keep Home mounted so verification text/results survive section switches. */}
         <div
-          key={activeSection}
-          className="m-auto flex w-full justify-center animate-in fade-in duration-300"
+          className={`m-auto w-full justify-center ${
+            activeSection === 'home'
+              ? 'flex animate-in fade-in duration-300'
+              : 'hidden'
+          }`}
         >
-          <ActiveSection />
+          <HomeSection />
         </div>
+
+        {activeSection !== 'home' ? (
+          <div
+            key={activeSection}
+            className="m-auto flex w-full justify-center animate-in fade-in duration-300"
+          >
+            <ActiveSection />
+          </div>
+        ) : null}
       </main>
 
       {/* Dock navbar */}

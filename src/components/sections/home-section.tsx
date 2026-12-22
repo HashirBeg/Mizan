@@ -138,7 +138,7 @@ const HomeSection: React.FC = () => {
         </div>
         <div className="hidden select-none text-right sm:block">
           <p className="font-condensed text-[10px] uppercase tracking-[0.18em] text-[#c9a86a]/70">
-            Sources checked
+            Thanking The Sources 
           </p>
           <p className="mt-0.5 font-sans text-[11px] text-white/45">
             Kafela · Fawaz Ahmed · UmmahAPI
@@ -164,7 +164,7 @@ const HomeSection: React.FC = () => {
               void handleVerify();
             }
           }}
-          placeholder="Paste hadith here..."
+          placeholder="“Let the words of the Prophet ﷺ be placed here…”"
           rows={hasExpanded ? 3 : 2}
           maxLength={MAX_LENGTH + 200}
           aria-invalid={tooShort || tooLong}
@@ -218,7 +218,7 @@ const HomeSection: React.FC = () => {
               Verifying…
             </>
           ) : (
-            'Verify Hadith'
+            'Verify Hadith  '
           )}
         </Button>
         {response ? (

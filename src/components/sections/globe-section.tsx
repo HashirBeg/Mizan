@@ -162,7 +162,7 @@ const GlobeSection: React.FC = () => {
   return (
     <GlassPanel className="w-full max-w-[min(64.8rem,max(22rem,calc((100vh_-_22.5rem)*1.4_+_4.625rem)))] p-9">
       <h2 className="text-left font-condensed text-2xl font-semibold tracking-wide text-white sm:text-3xl">
-        Origins of Hadith
+        The Origins and Legacy of the Great Hadith Collections.
       </h2>
 
       <div

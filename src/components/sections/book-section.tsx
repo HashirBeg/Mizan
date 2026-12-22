@@ -728,10 +728,9 @@ const BookSection: React.FC = () => {
       ) : (
         <div>
           <p className="font-condensed text-[10px] font-semibold uppercase tracking-[0.22em] text-[#c9a86a]/70">
-            Hadith library
           </p>
           <h2 className="mt-1 text-2xl font-semibold tracking-tight text-white sm:text-3xl">
-            Ahadith Liberary
+            Ahadith Library
           </h2>
           <p className="mt-1 font-sans text-sm text-white/45">
             Kutub al Sittah{' '}
