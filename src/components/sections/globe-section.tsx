@@ -100,14 +100,16 @@ const GlobeSection: React.FC = () => {
     };
   }, []);
 
-  // Keep panning within the zoomed map bounds
-  useEffect(() => {
-    setOffset((prev) => clampOffset(prev.x, prev.y, scale));
-  }, [scale, clampOffset]);
+  const scaleRef = useRef(1);
 
+  // Keep panning within the zoomed map bounds whenever zoom changes.
   const changeScale = useCallback((delta: number) => {
-    setScale((prev) => Math.min(MAX_SCALE, Math.max(MIN_SCALE, +(prev + delta).toFixed(2))));
-  }, []);
+    const next = Math.min(MAX_SCALE, Math.max(MIN_SCALE, +(scaleRef.current + delta).toFixed(2)));
+    if (next === scaleRef.current) return;
+    scaleRef.current = next;
+    setScale(next);
+    setOffset((prev) => clampOffset(prev.x, prev.y, next));
+  }, [clampOffset]);
 
   // Wheel zoom — non-passive so page scrolling is prevented over the map
   useEffect(() => {
@@ -155,6 +157,7 @@ const GlobeSection: React.FC = () => {
   };
 
   const resetView = () => {
+    scaleRef.current = 1;
     setScale(1);
     setOffset({ x: 0, y: 0 });
   };

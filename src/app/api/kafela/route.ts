@@ -15,6 +15,9 @@ import {
   type KafelaReference,
 } from '@/lib/kafela';
 
+// Kafela book pages make several upstream calls; allow time on serverless hosts.
+export const maxDuration = 60;
+
 const API_BASES = ['https://api.kafela.net/v1', 'https://api.kafela.net/v2'];
 const REQUEST_TIMEOUT_MS = 15000;
 const CACHE_TTL_MS = 30 * 60 * 1000;

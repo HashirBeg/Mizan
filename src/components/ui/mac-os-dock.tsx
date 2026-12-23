@@ -127,11 +127,15 @@ const MacOSDock: React.FC<MacOSDockProps> = ({
   useEffect(() => {
     const initialScales = apps.map(() => minScale);
     const initialPositions = calculatePositions(initialScales);
-    setCurrentScales(initialScales);
-    setCurrentPositions(initialPositions);
+    const frame = requestAnimationFrame(() => {
+      setCurrentScales(initialScales);
+      setCurrentPositions(initialPositions);
+    });
+    return () => cancelAnimationFrame(frame);
   }, [apps, calculatePositions, minScale, config]);
 
   // Animation loop
+  const animateToTargetRef = useRef<() => void>(() => {});
   const animateToTarget = useCallback(() => {
     const targetScales = calculateTargetMagnification(mouseX);
     const targetPositions = calculatePositions(targetScales);
@@ -159,16 +163,20 @@ const MacOSDock: React.FC<MacOSDockProps> = ({
     );
     
     if (scalesNeedUpdate || positionsNeedUpdate || mouseX !== null) {
-      animationFrameRef.current = requestAnimationFrame(animateToTarget);
+      animationFrameRef.current = requestAnimationFrame(() => animateToTargetRef.current());
     }
   }, [mouseX, calculateTargetMagnification, calculatePositions, currentScales, currentPositions]);
+
+  useEffect(() => {
+    animateToTargetRef.current = animateToTarget;
+  }, [animateToTarget]);
 
   // Start/stop animation loop
   useEffect(() => {
     if (animationFrameRef.current) {
       cancelAnimationFrame(animationFrameRef.current);
     }
-    animationFrameRef.current = requestAnimationFrame(animateToTarget);
+    animationFrameRef.current = requestAnimationFrame(() => animateToTargetRef.current());
 
     return () => {
       if (animationFrameRef.current) {
@@ -210,8 +218,15 @@ const MacOSDock: React.FC<MacOSDockProps> = ({
 
   const handleAppClick = (appId: string, index: number) => {
     if (iconRefs.current[index]) {
-      if (typeof window !== 'undefined' && (window as any).gsap) {
-        const gsap = (window as any).gsap;
+      const gsap =
+        typeof window !== 'undefined'
+          ? (window as unknown as {
+              gsap?: {
+                to: (target: Element | null, vars: Record<string, unknown>) => void;
+              };
+            }).gsap
+          : undefined;
+      if (gsap) {
         const bounceHeight = currentScales[index] > 1.3 ? -baseIconSize * 0.2 : -baseIconSize * 0.15;
         
         gsap.to(iconRefs.current[index], {

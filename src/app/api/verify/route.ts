@@ -36,6 +36,10 @@ import type {
   VerifyResponse,
 } from '@/lib/hadith/types';
 
+// Server-side provider fan-out can take a while on cold starts (Fawaz builds
+// its edition index lazily), so give the route room on serverless platforms.
+export const maxDuration = 60;
+
 const MIN_QUERY_LENGTH = 3;
 const MAX_QUERY_LENGTH = 2000;
 
